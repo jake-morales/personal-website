@@ -4,7 +4,7 @@ import { projects } from "@/data/projects";
 
 export default function ProjectsSection() {
   return (
-    <section id="projects" className="py-16 bg-gray-50">
+    <section id="projects" className="py-16 bg-white">
       <div className="container mx-auto px-4 max-w-4xl">
         <h2 className="text-2xl font-bold text-gray-900 section-heading mb-8">
           Side Projects

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import ExperienceSection from "@/components/ExperienceSection";
 import EducationSection from "@/components/EducationSection";
+import CertificationsSection from "@/components/CertificationsSection";
 import ProjectsSection from "@/components/ProjectsSection";
 import HeroNetwork from "@/components/HeroNetwork";
 
@@ -73,6 +74,7 @@ export default function HomePage() {
 
       <ExperienceSection />
       <EducationSection />
+      <CertificationsSection />
       <ProjectsSection />
     </>
   );
