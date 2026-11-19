@@ -9,12 +9,14 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
 
   /* Brand colors */
   --color-purple-primary: #764ba2;
   --color-purple-light: #667eea;
   --color-purple-accent: #f093fb;
   --color-pink-accent: #f5576c;
+  --color-ink: #0d0b21;
 
   /* Custom shadows */
   --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.12);
@@ -158,11 +160,100 @@
   }
 
   .bg-gradient-dark {
-    background: linear-gradient(135deg, #232526 0%, #414345 100%);
+    background: linear-gradient(135deg, #0d0b21 0%, #17123a 100%);
   }
 
   .bg-gradient-accent {
     background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  }
+}
+
+/* Home page hero */
+@layer components {
+  .hero {
+    background:
+      radial-gradient(60% 70% at 88% 8%, rgba(118, 75, 162, 0.38), transparent 70%),
+      radial-gradient(50% 60% at 4% 100%, rgba(102, 126, 234, 0.2), transparent 70%),
+      var(--color-ink);
+  }
+
+  /* Keeps the copy readable where the network drifts behind it. */
+  .hero-scrim {
+    background: radial-gradient(
+      110% 85% at 0% 100%,
+      rgba(13, 11, 33, 0.82) 0%,
+      rgba(13, 11, 33, 0) 62%
+    );
+  }
+
+  .hero-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(3.5rem, min(17vw, 19svh), 10rem);
+    line-height: 0.88;
+    letter-spacing: -0.045em;
+  }
+
+  /* Each word of the name rises out of its own clipped line. */
+  .hero-name-line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+  }
+
+  .hero-name-line > span {
+    display: block;
+    animation: heroLineRise 1s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+    animation-delay: var(--hero-delay, 0ms);
+  }
+
+  .hero-rise {
+    animation: heroRise 0.9s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+    animation-delay: var(--hero-delay, 0ms);
+  }
+
+  .hero-hint-touch {
+    display: none;
+  }
+
+  @media (hover: none) {
+    .hero-hint-mouse {
+      display: none;
+    }
+    .hero-hint-touch {
+      display: inline;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-name-line > span,
+    .hero-rise {
+      animation: none;
+    }
+    .hero-hint {
+      display: none;
+    }
+  }
+}
+
+@keyframes heroLineRise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

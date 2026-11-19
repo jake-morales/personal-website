@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="12%" r="70%">
+      <stop offset="0" stop-color="#764ba2" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#764ba2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="line" x1="0" x2="1">
+      <stop offset="0" stop-color="#667eea"/>
+      <stop offset="1" stop-color="#f093fb"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="#0d0b21"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+
+  <!-- Links: clients to API, API to database -->
+  <g fill="none" stroke="url(#line)" stroke-width="3" stroke-opacity="0.75">
+    <path d="M330 218 C 430 218, 440 337, 520 337"/>
+    <path d="M330 457 C 430 457, 440 337, 520 337"/>
+    <path d="M760 337 L 860 337"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="452" cy="262" r="5"/>
+    <circle cx="410" cy="440" r="5"/>
+    <circle cx="815" cy="337" r="5"/>
+  </g>
+
+  <!-- Nodes -->
+  <g fill="#17123a" stroke="#667eea" stroke-opacity="0.6" stroke-width="2">
+    <rect x="110" y="168" width="220" height="100" rx="18"/>
+    <rect x="110" y="407" width="220" height="100" rx="18"/>
+    <rect x="520" y="277" width="240" height="120" rx="18" stroke="#f093fb"/>
+    <rect x="860" y="277" width="230" height="120" rx="18"/>
+  </g>
+
+  <g fill="#ffffff" font-size="26" font-weight="700" text-anchor="middle">
+    <text x="220" y="212">Mobile</text>
+    <text x="220" y="451">Web</text>
+    <text x="640" y="329">API</text>
+    <text x="975" y="329">Database</text>
+  </g>
+  <g fill="#c9c3ef" font-size="19" text-anchor="middle">
+    <text x="220" y="243">React Native</text>
+    <text x="220" y="482">React</text>
+    <text x="640" y="361">FastAPI on AWS</text>
+    <text x="975" y="361">PostgreSQL</text>
+  </g>
+
+  <!-- Paw print -->
+  <g fill="#f093fb" fill-opacity="0.9" transform="translate(1040 560)">
+    <ellipse cx="0" cy="22" rx="30" ry="25"/>
+    <ellipse cx="-34" cy="-14" rx="11" ry="14"/>
+    <ellipse cx="-12" cy="-32" rx="11" ry="14"/>
+    <ellipse cx="12" cy="-32" rx="11" ry="14"/>
+    <ellipse cx="34" cy="-14" rx="11" ry="14"/>
+  </g>
+</svg>

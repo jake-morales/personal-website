@@ -1,38 +1,56 @@
 export interface ExperienceEntry {
-  title: string;
+  title?: string;
   company: string;
-  period: string;
-  bullets: string[];
+  period?: string;
+  bullets?: string[];
 }
+
+export const workplaceLogos: Record<string, string> = {
+  "Coinbase Inc.": "/images/coinbase_logo.jpeg",
+  "Beltic": "/images/beltic_logo.jpeg",
+  "University of Southern California": "/images/usc_logo.jpeg",
+};
 
 export const experience: ExperienceEntry[] = [
   {
+    title: "Senior Full-Stack Engineer",
+    company: "Beltic",
+    period: "Sep 2026 - Oct 2026",
+    bullets: [
+      "Prototyped a developer platform and SDK giving AI agents governed access to e-commerce MCP servers",
+      "Partnered with stakeholders to translate ambiguous ideas into clear, actionable product requirements",
+    ],
+  },
+  {
+    title: "Senior Full-Stack Engineer",
+    company: "University of Southern California",
+    period: "Jul 2026 - Sep 2026",
+    bullets: [
+      "Led a team of 2 engineers in development of a full-stack web application, owning all architecture decisions",
+      "Designed PostgreSQL schemas, built backend APIs, and developed frontend using React and TypeScript",
+      "Provisioned GCP infrastructure (Cloud Run, Cloud SQL, Cloud Storage, Cloud DNS)",
+    ],
+  },
+  {
     title: "Mid-level Software Engineer",
     company: "Coinbase Inc.",
-    period: "Jan 2022 – Present",
+    period: "Jan 2022 - Feb 2026",
     bullets: [
-      "Extracted 6 critical endpoints from a Rails monolith to Golang microservices and migrated 3 backend services from EC2 to Kubernetes, reducing infrastructure costs by 70%",
-      "Developed an LLM-based document validation system for business onboarding, achieving 76% validation accuracy through iterative prompt optimization",
-      "Eliminated a critical trading latency bottleneck by implementing write-through cache, reducing P99 latency from 150ms to 20ms",
+      "Developed LLM-based document validation system for business onboarding; designed and optimized prompt and model configuration, achieving 94% validation accuracy through iterative offline analysis",
+      "Maintained high-throughput Go services supporting millions of concurrent customers and handling approximately 60,000 requests per minute",
+      "Standardized cloud infrastructure utilizing Terraform to ensure consistent and reproducible cloud environments",
+      "Economized AWS infrastructure by 70% through the migration of three core services from standalone EC2 instances to a high-density Kubernetes environment",
+      "Re-architected an internal Customer Risk Scoring engine using an event-driven Kafka architecture, accelerating high-risk user detection from 4 hours to 2 seconds",
     ],
   },
   {
     title: "Junior Software Engineer",
     company: "Coinbase Inc.",
-    period: "Aug 2020 – Dec 2021",
+    period: "Aug 2020 - Dec 2021",
     bullets: [
-      "Led a 3-engineer team to collect identity verification data from 1.5 million German customers, ensuring regulatory compliance and uninterrupted trading",
-      "Established service observability by building Datadog dashboards and monitors tracking latency, error rates, and resource utilization",
-      "Maintained operational excellence through on-call rotations, incident triage, and post-mortem documentation",
-    ],
-  },
-  {
-    title: "Full Stack Developer",
-    company: "Ruckbau",
-    period: "Mar 2020 – Aug 2020",
-    bullets: [
-      "Built Amazon QuickSight Business Intelligence dashboards for wine distributor clients",
-      "Developed a complete web application for locating nearby wine vendors",
+      "Assembled BI dashboards for stakeholders by designing ETL pipelines, configuring Airflow DAGs, and crafting complex SQL queries in Snowflake",
+      "Improved P99 latency of a high-traffic endpoint from 150ms to 20ms using a write-through cache with Redis",
+      "Applied observability best practices by tracking latency, errors and resource utilization in Datadog dashboards",
     ],
   },
 ];

@@ -21,8 +21,12 @@ export default function EducationSection() {
                   <div>
                     <h3 className="font-semibold text-gray-900">{entry.degree}</h3>
                     <p className="text-sm text-gray-500">
-                      {entry.school} &mdash; {entry.period}
+                      {entry.school} &mdash; Graduated {entry.graduationDate}
                     </p>
+                    <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700">
+                      <p><span className="font-semibold">GPA:</span> {entry.gpa}</p>
+                      <p><span className="font-semibold">Honors:</span> {entry.honors}</p>
+                    </div>
                   </div>
                 </div>
               </div>

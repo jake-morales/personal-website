@@ -29,9 +29,7 @@ Next.js App Router site with static export. No server-side rendering at runtime.
 ### Pages
 
 - `app/page.tsx` — Home page: hero, work experience, education, project grid
-- `app/projects/usc-volunteer/page.tsx` — USC Volunteer Technical Staff (complete)
-- `app/projects/matcha-guide/page.tsx` — Matcha Guide (coming soon)
-- `app/projects/bird-watching/page.tsx` — Bird Watching App (coming soon)
+- `app/cat-health-interface/page.tsx` — Cat Health Interface (complete)
 
 ### Key conventions
 
@@ -45,6 +43,6 @@ Next.js App Router site with static export. No server-side rendering at runtime.
 ### Adding a new project
 
 1. Add an entry to `data/projects.ts` with a unique `slug`, `title`, `subtitle`, `description`, `image`, and `status`
-2. Create `app/projects/[slug]/page.tsx` for the detail page
+2. Create `app/[slug]/page.tsx` for the detail page
 3. The project card appears automatically in the grid on the home page
 4. If `status: "complete"`, it also appears in the navbar Projects dropdown automatically

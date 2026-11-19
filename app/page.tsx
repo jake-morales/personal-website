@@ -1,53 +1,73 @@
-import { Terminal, FolderOpen, Briefcase } from "lucide-react";
+import type { CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import ExperienceSection from "@/components/ExperienceSection";
 import EducationSection from "@/components/EducationSection";
 import ProjectsSection from "@/components/ProjectsSection";
+import HeroNetwork from "@/components/HeroNetwork";
+
+const delay = (ms: number) => ({ "--hero-delay": `${ms}ms` }) as CSSProperties;
 
 export default function HomePage() {
   return (
     <>
       {/* Hero */}
-      <section
-        className="bg-gradient-primary py-24 px-4"
-        style={{ animation: "fadeInUp 0.8s ease-out" }}
-      >
-        <div className="container mx-auto max-w-4xl">
-          <h1 className="text-5xl font-bold text-white mb-3 flex items-center gap-3 [text-shadow:0_2px_4px_rgba(0,0,0,0.2)]">
-            <Terminal size={48} />
-            Jake Morales
+      <section className="hero relative isolate flex min-h-[calc(100svh-4rem)] items-end overflow-hidden">
+        <HeroNetwork className="absolute inset-0 -z-10 h-full w-full" />
+        <div className="hero-scrim pointer-events-none absolute inset-0 -z-10" />
+
+        <div className="container mx-auto px-5 pt-16 pb-12 sm:px-8 md:pb-16">
+          <h1 className="hero-name text-white">
+            <span className="hero-name-line">
+              <span>Jake</span>
+            </span>
+            <span className="hero-name-line">
+              <span style={delay(90)}>Morales</span>
+            </span>
           </h1>
-          <p className="text-2xl text-white/90 mb-4 font-medium">
-            Software Engineer
+
+          <p
+            className="hero-rise mt-6 font-display text-2xl font-medium text-white sm:text-3xl"
+            style={delay(350)}
+          >
+            Full stack software engineer
           </p>
-          <p className="text-white/80 mb-8 max-w-xl text-lg leading-relaxed">
-            Building things for the web. Passionate about clean code and great
-            user experiences.
+          <p
+            className="hero-rise mt-3 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg"
+            style={delay(450)}
+          >
+            At Coinbase I&apos;ve moved Rails endpoints into Go services, taken
+            P99 trading latency from 150ms to 20ms, and built LLM-backed
+            onboarding tools.
           </p>
-          <div className="flex gap-3 flex-wrap">
+
+          <div className="hero-rise mt-8 flex flex-wrap gap-3" style={delay(550)}>
+            <Button
+              asChild
+              size="lg"
+              className="rounded-full bg-white px-6 text-[#0d0b21] hover:bg-white/85"
+            >
+              <Link href="#projects">View projects</Link>
+            </Button>
             <Button
               asChild
               size="lg"
               variant="outline"
-              className="border-white text-white bg-transparent hover:bg-white hover:text-[#764ba2] transition-all hover:-translate-y-0.5"
+              className="rounded-full border-white/30 bg-white/5 px-6 text-white backdrop-blur-sm hover:bg-white/15 hover:text-white"
             >
-              <Link href="#projects">
-                <FolderOpen size={18} className="mr-2" />
-                View Projects
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              className="bg-white/20 text-white border border-white/30 hover:bg-white/30 transition-all hover:-translate-y-0.5 shadow-none"
-            >
-              <Link href="#experience">
-                <Briefcase size={18} className="mr-2" />
-                Experience
-              </Link>
+              <Link href="#experience">Experience</Link>
             </Button>
           </div>
+
+          <p
+            className="hero-hint hero-rise mt-8 text-sm text-white/45"
+            style={delay(900)}
+          >
+            <span className="hero-hint-mouse">
+              Move your cursor to join the network. Click to send a pulse.
+            </span>
+            <span className="hero-hint-touch">Tap anywhere to send a pulse.</span>
+          </p>
         </div>
       </section>
 

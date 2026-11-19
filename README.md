@@ -17,10 +17,7 @@ personal-website/
 │   ├── layout.tsx              Root layout (Navbar + Footer, defined once)
 │   ├── page.tsx                Home page (hero, experience, education, projects)
 │   ├── globals.css             Tailwind directives, Shadcn variables, custom theme
-│   └── projects/
-│       ├── usc-volunteer/      USC Volunteer Technical Staff
-│       ├── matcha-guide/       Matcha Interactive Guide (coming soon)
-│       └── bird-watching/      Bird Watching App (coming soon)
+│   └── cat-health-interface/   Cat Health Interface project page
 ├── components/
 │   ├── Navbar.tsx
 │   ├── Footer.tsx
@@ -65,6 +62,6 @@ Deployed to Netlify via `netlify.toml`:
 ## Adding a New Project
 
 1. Add an entry to `data/projects.ts` with a unique `slug`, title, subtitle, description, image, and `status`
-2. Create `app/projects/[your-slug]/page.tsx` for the detail page (copy an existing one as a template)
+2. Create `app/[your-slug]/page.tsx` for the detail page (copy an existing one as a template)
 3. The project card appears automatically on the home page
 4. If `status: "complete"`, it also appears in the navbar dropdown automatically

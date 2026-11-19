@@ -1,13 +1,17 @@
 export interface EducationEntry {
   degree: string;
   school: string;
-  period: string;
+  graduationDate: string;
+  gpa: string;
+  honors: string;
 }
 
 export const education: EducationEntry[] = [
   {
     degree: "B.S. in Computer Science",
     school: "University of California, Riverside",
-    period: "Sep 2014 – Jun 2018",
+    graduationDate: "Jun 2018",
+    gpa: "3.70",
+    honors: "Cum Laude",
   },
 ];
