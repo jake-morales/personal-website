@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { glyphRects } from "@/lib/glyphRects";
 
 /**
  * Hero background: a drifting service mesh drawn on a 2D canvas.
@@ -12,8 +11,13 @@ import { glyphRects } from "@/lib/glyphRects";
  *   them aside, and sends its own requests into the network.
  * - A click or tap sends a pulse that pushes nodes outward and fans out a
  *   burst of requests.
- * - Scrolling drops the mesh: nodes swell into beads, fall, bounce off the name
- *   and buttons, and pile up on the hero floor. Back at the top it re-forms.
+ * - Scrolling drops the mesh: nodes swell into beads, fall out of the hero and
+ *   pile up on the first work experience card. Further down they let go again,
+ *   bounce off the cards in between and land on the projects. Back at the top
+ *   they float home and the mesh re-forms.
+ *
+ * Beads are drawn here while inside the hero (behind the copy) and on a second
+ * canvas, which follows the viewport, once they are below it.
  *
  * Listens on the parent element, so content layered above the canvas does not
  * block the interaction. Pauses when off screen or when the tab is hidden, and
@@ -34,6 +38,14 @@ interface MeshNode {
   dy: number;
   hx: number; // where it was when the mesh dropped
   hy: number;
+  bounced: number; // bit per ledge this bead has already bounced off
+}
+
+interface Box {
+  l: number;
+  t: number;
+  r: number;
+  b: number;
 }
 
 interface Packet {
@@ -112,6 +124,7 @@ export default function HeroNetwork({ className }: { className?: string }) {
         dy: y,
         hx: x,
         hy: y,
+        bounced: 0,
       };
     };
 
@@ -135,7 +148,7 @@ export default function HeroNetwork({ className }: { className?: string }) {
       if (prevW && prevH) {
         for (const n of nodes) {
           n.x *= width / prevW;
-          n.y *= height / prevH;
+          if (!stage) n.y *= height / prevH;
           n.hx *= width / prevW;
           n.hy *= height / prevH;
         }
@@ -147,7 +160,6 @@ export default function HeroNetwork({ className }: { className?: string }) {
       while (nodes.length < target) nodes.push(makeNode());
       neighbors = nodes.map(() => []);
 
-      if (dropped) measureObstacles();
       if (reducedMotion.matches) drawStill();
     };
 
@@ -169,80 +181,150 @@ export default function HeroNetwork({ className }: { className?: string }) {
 
     let cursorLinks: number[] = [];
 
-    // Once the page scrolls the mesh loses its grip: nodes swell into beads,
-    // fall, bounce off the name and settle on the hero floor. Back at the top
-    // they float home and link up again.
-    let dropped = false;
+    // Where the beads are headed. All positions are relative to the hero's top
+    // left corner, so y > height is further down the page.
+    // 0: mesh in the hero, 1: work experience, 2: projects.
+    let stage: 0 | 1 | 2 = 0;
+    let bead = 0; // 0 = mesh node, 1 = bead
+    let returning = 0;
+    let heroTop = 0;
+    let floor = 0;
+    let awakeUntil = 0;
     // A flag, not reducedMotion.matches: polling that every frame makes Chrome
     // skip its change event.
     let still = reducedMotion.matches;
-    let bead = 0; // 0 = mesh node, 1 = bead
-    let returning = 0;
-    let obstacles: { l: number; t: number; r: number; b: number }[] = [];
+    let solids: Box[] = []; // beads rest on these
+    let ledges: Box[] = []; // beads bounce off these once, then fall past
+    let shelf: Box | null = null; // the first work experience card
+    let target: Box | null = null; // the first project card
+    let landing = 0; // where the floor stops for this stage
+    let releaseAt = Infinity; // viewport bottom at which stage 2 begins
     const beadRadius = (n: MeshNode) => 4 + n.z * (width < 640 ? 6 : 10);
+    const viewTop = () => window.scrollY - heroTop;
 
-    const measureObstacles = () => {
-      const top = host.getBoundingClientRect().top + window.scrollY;
-      const name = host.querySelector("h1");
-      obstacles = (name ? glyphRects(name) : []).map((b) => ({ l: b.left, t: b.top - top, r: b.right, b: b.bottom - top }));
-      for (const el of host.querySelectorAll("a")) {
+    const measure = () => {
+      const origin = host.getBoundingClientRect();
+      heroTop = origin.top + window.scrollY;
+      const box = (el: Element | Range): Box => {
         const b = el.getBoundingClientRect();
-        const t = b.top + window.scrollY - top;
-        obstacles.push({ l: b.left, t, r: b.right, b: t + b.height });
+        return { l: b.left - origin.left, t: b.top - origin.top, r: b.right - origin.left, b: b.bottom - origin.top };
+      };
+      const headingBox = (section: Element): Box[] => {
+        const h = section.querySelector("h2");
+        if (!h) return [];
+        const text = document.createRange();
+        text.selectNodeContents(h);
+        return [box(text)];
+      };
+      // Each section is a heading followed by a list of cards.
+      const cards = (section: Element | null) =>
+        [...(section?.querySelector("h2")?.nextElementSibling?.children ?? [])].map(box);
+
+      const experience = document.getElementById("experience");
+      const education = document.getElementById("education");
+      const projects = document.getElementById("projects");
+      shelf = cards(experience)[0] ?? null;
+      ledges = [...cards(education), ...cards(document.getElementById("certifications"))];
+      releaseAt = projects ? box(education ?? projects).t + window.innerHeight * 0.4 : Infinity;
+
+      const previous = landing;
+      if (stage === 2 && projects) {
+        const projectCards = cards(projects);
+        // On phones, close the gap beside the card so beads don't wedge in it.
+        for (const c of projectCards) {
+          if (c.l < 28) c.l = -60;
+          if (c.r > width - 28) c.r = width + 60;
+        }
+        target = projectCards[0] ?? null;
+        solids = [...headingBox(projects), ...projectCards];
+        landing = box(projects).b;
+      } else {
+        solids = experience ? headingBox(experience) : [];
+        landing = shelf?.t ?? height;
       }
+      return landing - previous;
     };
 
-    const setDropped = (next: boolean) => {
-      dropped = next;
-      if (!next) {
+    const setStage = (next: 0 | 1 | 2) => {
+      const from = stage;
+      stage = next;
+      if (next === 0) {
         returning = 1;
         return;
       }
-      measureObstacles();
+      measure();
+      floor = Math.min(viewTop() + window.innerHeight, landing);
+      packets = [];
       for (const n of nodes) {
-        if (!returning) {
+        if (from === 0 && !returning) {
           n.hx = n.x;
           n.hy = n.y;
         }
-        n.px = (Math.random() - 0.5) * 3;
+        n.bounced = 0;
+        n.px = (Math.random() - 0.5) * (next === 2 ? 7 : 3);
         n.py = Math.random() * 1.5;
       }
       returning = 0;
     };
 
     const fall = (s: number) => {
-      for (const n of nodes) {
+      for (let k = 0; k < nodes.length; k++) {
+        const n = nodes[k];
         const r = beadRadius(n) * bead;
-        n.py += 0.42 * s;
+        const wasAbove = n.y + r;
+        n.py = Math.min(24, n.py + 0.42 * s);
         n.x += n.px * s;
         n.y += n.py * s;
-        for (const b of obstacles) {
+
+        if (stage === 2) {
+          // About half drift toward the project card; the rest fall freely.
+          if (target && k % 2 && n.y + r < target.t - 4) {
+            const aim = mix(target.l, target.r, 0.15 + ((k * 0.618) % 1) * 0.7);
+            n.px += ((aim - n.x) * 0.0012 - n.px * 0.03) * s;
+          }
+          for (let i = 0; i < ledges.length; i++) {
+            const c = ledges[i];
+            if (n.bounced & (1 << i) || n.x < c.l || n.x > c.r) continue;
+            if (wasAbove > c.t || n.y + r < c.t) continue;
+            n.bounced |= 1 << i;
+            n.y = c.t - r;
+            n.py = -Math.min(9, n.py * (0.4 + Math.random() * 0.2));
+            n.px += (Math.random() - 0.5) * 5;
+            n.flash = 1;
+          }
+        } else if (shelf && n.y > height - 40) {
+          // Out of the hero: gather over the card instead of beside it.
+          const pull = (n.y > landing - 120 ? 0.9 : 0.3) * s;
+          if (n.x < shelf.l + r * 2) n.px += pull;
+          else if (n.x > shelf.r - r * 2) n.px -= pull;
+        }
+
+        for (const b of solids) {
           const cx = Math.max(b.l, Math.min(n.x, b.r));
           const cy = Math.max(b.t, Math.min(n.y, b.b));
           let ox = n.x - cx;
           let oy = n.y - cy;
           const d = Math.hypot(ox, oy);
-          if (d >= r) continue;
-          if (d < 0.01) continue; // started inside a letter: let it fall through
+          if (d >= r || d < 0.01) continue;
           ox /= d;
           oy /= d;
           n.x = cx + ox * r;
           n.y = cy + oy * r;
           const into = n.px * ox + n.py * oy;
           if (into < 0) {
-            n.px -= ox * into * 1.45;
-            n.py -= oy * into * 1.45;
-            n.px = n.px * 0.97;
+            n.px -= ox * into * 1.4;
+            n.py -= oy * into * 1.4;
+            n.px *= 0.95;
             if (into < -3) n.flash = 1;
           }
         }
         if (n.x < r) { n.x = r; n.px = Math.abs(n.px) * 0.5; }
         else if (n.x > width - r) { n.x = width - r; n.px = -Math.abs(n.px) * 0.5; }
-        if (n.y > height - r) {
-          n.y = height - r;
+        if (n.y > floor - r) {
+          n.y = floor - r;
           if (n.py > 3) n.flash = 1;
-          n.py *= -0.42;
-          n.px *= 0.95;
+          n.py *= -0.4;
+          n.px *= 0.92;
         }
       }
       for (let i = 0; i < nodes.length; i++) {
@@ -252,6 +334,7 @@ export default function HeroNetwork({ className }: { className?: string }) {
           const min = (beadRadius(a) + beadRadius(b)) * bead;
           const ox = b.x - a.x;
           const oy = b.y - a.y;
+          if (Math.abs(ox) >= min || Math.abs(oy) >= min) continue;
           const d = Math.hypot(ox, oy);
           if (d >= min || d < 0.01) continue;
           const nx = ox / d;
@@ -261,8 +344,29 @@ export default function HeroNetwork({ className }: { className?: string }) {
           b.x += nx * push; b.y += ny * push;
           const rel = (b.px - a.px) * nx + (b.py - a.py) * ny;
           if (rel < 0) {
-            a.px += nx * rel * 0.65; a.py += ny * rel * 0.65;
-            b.px -= nx * rel * 0.65; b.py -= ny * rel * 0.65;
+            a.px += nx * rel * 0.6; a.py += ny * rel * 0.6;
+            b.px -= nx * rel * 0.6; b.py -= ny * rel * 0.6;
+          }
+        }
+      }
+    };
+
+    const updateStage = () => {
+      const bottom = viewTop() + window.innerHeight;
+      if (window.scrollY <= 24) {
+        if (stage) setStage(0);
+      } else if (!stage) setStage(bottom > releaseAt ? 2 : 1);
+      else if (stage === 1 && bottom > releaseAt) setStage(2);
+      // The floor rides the bottom of the window until the landing spot comes
+      // into view, so beads never drop out of sight.
+      if (stage) floor = Math.max(floor, Math.min(bottom, landing));
+      // Beads still falling far above a fast scroller catch up, out of sight.
+      if (stage === 2) {
+        const reach = window.innerHeight * 0.35;
+        for (const n of nodes) {
+          if (n.py > 2 && n.y < viewTop() - reach) {
+            n.y = viewTop() - 20 - Math.random() * reach;
+            n.py = Math.max(n.py, 10);
           }
         }
       }
@@ -277,13 +381,13 @@ export default function HeroNetwork({ className }: { className?: string }) {
       const parallaxX = (pointer.sx - width / 2) * pointer.strength;
       const parallaxY = (pointer.sy - height / 2) * pointer.strength;
 
-      if (!still && window.scrollY > 24 !== dropped) setDropped(!dropped);
-      bead += ((dropped ? 1 : 0) - bead) * Math.min(1, 0.09 * s);
-      if (dropped) for (let i = 0; i < 2; i++) fall(s / 2);
+      if (!still) updateStage();
+      bead += ((stage ? 1 : 0) - bead) * Math.min(1, 0.09 * s);
+      if (stage) for (let i = 0; i < 2; i++) fall(s / 2);
       if (returning) returning = Math.max(0, returning - s / 90);
 
       for (const n of nodes) {
-        if (!dropped) {
+        if (!stage) {
           n.x += (n.vx + n.px) * s;
           n.y += (n.vy + n.py) * s;
           const decay = Math.pow(0.92, s);
@@ -296,10 +400,12 @@ export default function HeroNetwork({ className }: { className?: string }) {
         }
         n.flash *= Math.pow(0.94, s);
 
-        if (n.x < 0) { n.x = 0; n.vx = Math.abs(n.vx); }
-        else if (n.x > width) { n.x = width; n.vx = -Math.abs(n.vx); }
-        if (n.y < 0) { n.y = 0; n.vy = Math.abs(n.vy); }
-        else if (n.y > height) { n.y = height; n.vy = -Math.abs(n.vy); }
+        if (!stage) {
+          if (n.x < 0) { n.x = 0; n.vx = Math.abs(n.vx); }
+          else if (n.x > width) { n.x = width; n.vx = -Math.abs(n.vx); }
+          if (n.y < 0) { n.y = 0; n.vy = Math.abs(n.vy); }
+          else if (n.y > height) { n.y = height; n.vy = -Math.abs(n.vy); }
+        }
 
         // Near nodes shift more than far ones as the cursor moves.
         const depth = (n.z - 0.6) * 0.045 * (1 - bead);
@@ -357,6 +463,7 @@ export default function HeroNetwork({ className }: { className?: string }) {
       }
 
       cursorLinks = [];
+      if (stage) return; // beads carry no requests
       if (pointer.strength > 0.3) {
         const reach = linkDist * 1.45;
         for (let i = 0; i < nodes.length; i++) {
@@ -395,6 +502,65 @@ export default function HeroNetwork({ className }: { className?: string }) {
       }
     };
 
+    const drawNode = (c: CanvasRenderingContext2D, n: MeshNode) => {
+      const radius = mix(1 + n.z * 1.7 + n.flash * 1.6, beadRadius(n), bead);
+      if (n.flash > 0.05) {
+        c.fillStyle = nodeColor(n.tint, 0.3 * (1 - bead), n.flash * 0.22);
+        c.beginPath();
+        c.arc(n.dx, n.dy, radius + 7 * n.flash, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.fillStyle = nodeColor(n.tint, n.flash * mix(1, 0.4, bead), mix(0.3 + n.z * 0.65, 1, bead));
+      c.beginPath();
+      c.arc(n.dx, n.dy, radius, 0, Math.PI * 2);
+      c.fill();
+    };
+
+    // The canvas for beads below the hero. It is part of the page, not fixed,
+    // so resting beads stay glued to the cards while scrolling; it only moves
+    // when the window gets close to its edge.
+    const overlay = document.createElement("canvas");
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.style.cssText = "position:absolute;left:0;top:0;z-index:40;pointer-events:none;display:none";
+    const octx = overlay.getContext("2d");
+    document.body.append(overlay);
+    let overlayTop = 0;
+    let overlayHeight = 0;
+
+    const drawOverlay = () => {
+      if (!octx) return;
+      const visible = stage > 0;
+      overlay.style.display = visible ? "block" : "none";
+      if (!visible) return;
+      const vh = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pageHeight = document.body.offsetHeight;
+      const wanted = Math.min(pageHeight, Math.round(vh * 1.8));
+      if (overlay.width !== Math.round(width * dpr) || Math.abs(overlayHeight - wanted) > 160) {
+        overlayHeight = wanted;
+        overlay.width = Math.round(width * dpr);
+        overlay.height = Math.round(wanted * dpr);
+        overlay.style.width = `${width}px`;
+        overlay.style.height = `${wanted}px`;
+        overlayTop = -1e6;
+      }
+      const y = window.scrollY;
+      if (y < overlayTop + vh * 0.1 || y + vh > overlayTop + overlayHeight - vh * 0.1) {
+        overlayTop = Math.round(Math.max(0, Math.min(pageHeight - overlayHeight, y - (overlayHeight - vh) / 2)));
+        overlay.style.top = `${overlayTop}px`;
+      }
+      octx.setTransform(1, 0, 0, 1, 0, 0);
+      octx.clearRect(0, 0, overlay.width, overlay.height);
+      octx.setTransform(dpr, 0, 0, dpr, 0, (heroTop - overlayTop) * dpr);
+      // Inside the hero, beads are drawn by the hero canvas, behind the copy.
+      octx.save();
+      octx.beginPath();
+      octx.rect(0, height, width, pageHeight);
+      octx.clip();
+      for (const n of nodes) if (n.dy + 30 > height) drawNode(octx, n);
+      octx.restore();
+    };
+
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
       ctx.globalAlpha = fade;
@@ -420,7 +586,7 @@ export default function HeroNetwork({ className }: { className?: string }) {
           const b = nodes[j];
           const d = Math.hypot(a.dx - b.dx, a.dy - b.dy);
           const lit = Math.max(a.flash, b.flash);
-          const alpha = (1 - d / linkDist) * (0.3 + lit * 0.45) * Math.min(a.z, b.z) * (1 - bead * 0.75);
+          const alpha = (1 - d / linkDist) * (0.3 + lit * 0.45) * Math.min(a.z, b.z) * (1 - bead);
           ctx.strokeStyle = nodeColor((a.tint + b.tint) / 2, lit * 0.6, alpha);
           ctx.beginPath();
           ctx.moveTo(a.dx, a.dy);
@@ -458,20 +624,7 @@ export default function HeroNetwork({ className }: { className?: string }) {
       }
       ctx.lineWidth = 1;
 
-      // Nodes.
-      for (const n of nodes) {
-        const radius = mix(1 + n.z * 1.7 + n.flash * 1.6, beadRadius(n), bead);
-        if (n.flash > 0.05) {
-          ctx.fillStyle = nodeColor(n.tint, 0.3, n.flash * 0.22);
-          ctx.beginPath();
-          ctx.arc(n.dx, n.dy, radius + 7 * n.flash, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.fillStyle = nodeColor(n.tint, n.flash, 0.3 + n.z * 0.65);
-        ctx.beginPath();
-        ctx.arc(n.dx, n.dy, radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      for (const n of nodes) drawNode(ctx, n);
 
       // Requests in flight.
       for (const p of packets) {
@@ -509,12 +662,15 @@ export default function HeroNetwork({ className }: { className?: string }) {
       last = now;
       fade = Math.min(1, fade + dt / 1400);
       step(dt / 16.67);
-      draw();
-      frame = requestAnimationFrame(tick);
+      if (onScreen) draw();
+      drawOverlay();
+      // Off screen, keep going only until the beads have had time to settle.
+      frame = onScreen || now < awakeUntil ? requestAnimationFrame(tick) : 0;
     };
 
     const start = () => {
-      if (frame || reducedMotion.matches || !onScreen || document.hidden) return;
+      if (frame || still || document.hidden) return;
+      if (!onScreen && performance.now() > awakeUntil) return;
       last = 0;
       frame = requestAnimationFrame(tick);
     };
@@ -569,25 +725,42 @@ export default function HeroNetwork({ className }: { className?: string }) {
       stop();
       still = reducedMotion.matches;
       if (still) {
-        if (dropped) for (const n of nodes) { n.x = n.hx; n.y = n.hy; }
-        dropped = false;
+        if (stage) for (const n of nodes) { n.x = n.hx; n.y = n.hy; }
+        stage = 0;
         bead = returning = 0;
+        drawOverlay();
         drawStill();
       } else start();
     };
 
     const onVisibility = () => (document.hidden ? stop() : start());
 
+    const wake = () => {
+      awakeUntil = performance.now() + 6000;
+      start();
+    };
+
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
+
+    // The page reflowed: carry the pile along with the card it rests on.
+    const pageObserver = new ResizeObserver(() => {
+      if (!stage) return;
+      const shift = measure();
+      floor += shift;
+      for (const n of nodes) if (n.y > height) n.y += shift;
+      wake();
+    });
+    pageObserver.observe(document.body);
 
     const viewObserver = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
       if (onScreen) start();
-      else stop();
+      else wake();
     });
     viewObserver.observe(host);
 
+    window.addEventListener("scroll", wake, { passive: true });
     host.addEventListener("pointermove", onPointerMove);
     host.addEventListener("pointerleave", onPointerLeave);
     host.addEventListener("pointerdown", onPointerDown);
@@ -597,18 +770,13 @@ export default function HeroNetwork({ className }: { className?: string }) {
     resize();
     start();
 
-    // The name rises into place on load; measure again once it has landed.
-    let disposed = false;
-    const intro = host.getAnimations({ subtree: true }).map((a) => a.finished);
-    Promise.allSettled([document.fonts.ready, ...intro]).then(() => {
-      if (!disposed && dropped) measureObstacles();
-    });
-
     return () => {
-      disposed = true;
       stop();
       resizeObserver.disconnect();
       viewObserver.disconnect();
+      pageObserver.disconnect();
+      overlay.remove();
+      window.removeEventListener("scroll", wake);
       host.removeEventListener("pointermove", onPointerMove);
       host.removeEventListener("pointerleave", onPointerLeave);
       host.removeEventListener("pointerdown", onPointerDown);
